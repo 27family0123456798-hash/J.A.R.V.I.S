@@ -18,7 +18,7 @@
 The default `JARVIS_FACE_MAX_DISTANCE=70` is only a starting point, not a universal secure threshold. Test several genuine sessions in your real lighting/camera conditions and test non-enrolled people. Choose a threshold that accepts your genuine samples while rejecting impostors. OpenCV's LBPH prediction returns a label and a distance-like confidence value; it is not a probability percentage.
 
 ## Email setup
-Set `JARVIS_EMAIL_ADDRESS` and `JARVIS_EMAIL_APP_PASSWORD` in `.env` to a Gmail address and a Google App Password. Do not commit `.env`. The assistant's existing email recipient placeholder also needs replacing with the recipient you actually intend to use.
+Set `JARVIS_EMAIL_ADDRESS`, `JARVIS_EMAIL_APP_PASSWORD`, and `JARVIS_EMAIL_TO` in `.env` to your Gmail address, a Google App Password, and the intended recipient address. Do not commit `.env`.
 
 ## Important security limitations
 - This is a local convenience gate, not production-grade authentication. LBPH can be fooled by a photograph or screen replay; this version does NOT implement liveness detection.
