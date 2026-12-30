@@ -5,6 +5,7 @@ import webbrowser
 import datetime
 import os
 import sys
+import logging
 import smtplib
 from news import speak_news, getNewsUrl
 from OCR import OCR
@@ -14,7 +15,7 @@ from youtube import youtube
 from sys import platform
 import os
 import getpass
-import cv2
+from auth import verify_face_access
 
 engine = pyttsx3.init()
 voices = engine.getProperty('voices')
@@ -53,12 +54,16 @@ class Jarvis:
         speak('I am JARVIS. Please tell me how can I help you SIR?')
 
     def sendEmail(self, to, content) -> None:
-        server = smtplib.SMTP('smtp.gmail.com', 587)
-        server.ehlo()
-        server.starttls()
-        server.login('email', 'password')
-        server.sendmail('email', to, content)
-        server.close()
+        email_address = os.getenv("JARVIS_EMAIL_ADDRESS")
+        email_password = os.getenv("JARVIS_EMAIL_APP_PASSWORD")
+        if not email_address or not email_password:
+            raise RuntimeError("Set JARVIS_EMAIL_ADDRESS and JARVIS_EMAIL_APP_PASSWORD in .env")
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as server:
+            server.ehlo()
+            server.starttls()
+            server.ehlo()
+            server.login(email_address, email_password)
+            server.sendmail(email_address, to, content)
 
     def execute_query(self, query):
         # TODO: make this more concise
@@ -221,7 +226,9 @@ class Jarvis:
             try:
                 speak('What should I say?')
                 content = takeCommand()
-                to = 'email'
+                to = os.getenv('JARVIS_EMAIL_TO', '')
+                if not to:
+                    raise RuntimeError('Set JARVIS_EMAIL_TO in .env before using email')
                 self.sendEmail(to, content)
                 speak('Email has been sent!')
 
@@ -238,61 +245,16 @@ def wakeUpJARVIS():
                
 
 if __name__ == '__main__':
-    
-    recognizer = cv2.face.LBPHFaceRecognizer_create() # Local Binary Patterns Histograms
-    recognizer.read('./Face-Recognition/trainer/trainer.yml')   #load trained model
-    cascadePath = "./Face-Recognition/haarcascade_frontalface_default.xml"
-    faceCascade = cv2.CascadeClassifier(cascadePath) #initializing haar cascade for object detection approach
-
-    font = cv2.FONT_HERSHEY_SIMPLEX #denotes the font type
-
-
-    id = 2 #number of persons you want to Recognize
-
-
-    names = ['','Gaurav']  #names, leave first empty bcz counter starts from 0
-
-
-    cam = cv2.VideoCapture(0, cv2.CAP_DSHOW) #cv2.CAP_DSHOW to remove warning
-    cam.set(3, 640) # set video FrameWidht
-    cam.set(4, 480) # set video FrameHeight
-
-    # Define min window size to be recognized as a face
-    minW = 0.1*cam.get(3)
-    minH = 0.1*cam.get(4)
-
-    # flag = True
-
-    while True:
-
-        ret, img =cam.read() #read the frames using the above created object
-
-        converted_image = cv2.cvtColor(img,cv2.COLOR_BGR2GRAY)  #The function converts an input image from one color space to another
-
-        faces = faceCascade.detectMultiScale( 
-            converted_image,
-            scaleFactor = 1.2,
-            minNeighbors = 5,
-            minSize = (int(minW), int(minH)),
-        )
-
-        for(x,y,w,h) in faces:
-
-            cv2.rectangle(img, (x,y), (x+w,y+h), (0,255,0), 2) #used to draw a rectangle on any image
-
-            id, accuracy = recognizer.predict(converted_image[y:y+h,x:x+w]) #to predict on every single image
-
-            # Check if accuracy is less them 100 ==> "0" is perfect match 
-            if (accuracy < 100):
-                
-                # Do a bit of cleanup
-                speak("Optical Face Recognition Done. Welcome")
-                cam.release()
-                cv2.destroyAllWindows()
-                wakeUpJARVIS()
-            else:
-                speak("Optical Face Recognition Failed")
-                break;
-
-
-    
+    try:
+        if verify_face_access():
+            speak("Face authentication passed. Welcome.")
+            wakeUpJARVIS()
+        else:
+            speak("Authentication failed. JARVIS will remain locked.")
+            sys.exit(1)
+    except KeyboardInterrupt:
+        print("\\nJ.A.R.V.I.S stopped.")
+    except Exception:
+        logging.exception("J.A.R.V.I.S startup failed")
+        speak("Sorry, authentication could not be completed.")
+        sys.exit(1)
