@@ -34,3 +34,7 @@ soupsieve==2.2.1
 SpeechRecognition==3.8.1
 urllib3==1.26.7
 wikipedia==1.4.0
+
+# AUTH 2.0 face recognition and .env loading
+opencv-contrib-python>=4.8,<5
+python-dotenv>=1.0,<2
